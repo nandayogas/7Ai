@@ -16,7 +16,8 @@ jobs:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           test -n "$KEYSTORE_B64" || { echo "Secret KEYSTORE_B64 belum diisi"; exit 1; }
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/7ai.jks"
+          echo "$KEYSTORE_B64" | tr -d ' 
+' | base64 -d > keystore.jks
       - run: gradle assembleDebug
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/7ai.jks
