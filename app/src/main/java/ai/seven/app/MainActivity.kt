@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
                         Text("7Ai", style = MaterialTheme.typography.displaySmall)
-                        Text("Your AI. Your Rules.", color = MaterialTheme.colorScheme.tertiary)
+                        Text("Your AI. Your Rules. · v" + packageManager.getPackageInfo(packageName, 0).versionName, color = MaterialTheme.colorScheme.tertiary)
                         Button({ Install.start(rt) }, enabled = !Install.busy, modifier = Modifier.fillMaxWidth()) {
                             Text(if (Install.busy) "Memproses…" else if (rt.installed) "UJI DEBIAN" else "INSTALL DEBIAN")
                         }

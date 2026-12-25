@@ -1,3 +1,5 @@
 .gradle/
 build/
 app/src/main/jniLibs/
+*.jks
+*.b64

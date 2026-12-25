@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val build = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0
+val keystore: String? = System.getenv("KEYSTORE_FILE")
+
 android {
     namespace = "ai.seven.app"
     compileSdk = 35
@@ -10,9 +13,17 @@ android {
         applicationId = "ai.seven.app"
         minSdk = 26
         targetSdk = 28 // sengaja: eksekusi binary Linux dari data aplikasi
-        versionCode = 2
-        versionName = "0.1"
+        versionCode = 100 + build
+        versionName = "0.3.$build"
         ndk { abiFilters += "arm64-v8a" }
+    }
+    signingConfigs {
+        if (keystore != null) getByName("debug") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "7ai"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
     }
     packaging { jniLibs { useLegacyPackaging = true } }
     compileOptions {
