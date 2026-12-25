@@ -3,6 +3,7 @@ package ai.seven.app
 import ai.seven.app.runtime.RuntimeManager
 import ai.seven.app.ui.HermesPanel
 import ai.seven.app.ui.HomeGrid
+import ai.seven.app.ui.FileManagerScreen
 import ai.seven.app.ui.SevenTheme
 import ai.seven.app.ui.TerminalScreen
 import android.os.Bundle
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
                                     LinuxSection(rt)
                                     TerminalScreen(rt)
                                 }
+                                "files" -> FileManagerScreen(rt)
                                 else -> Text(
                                     "Belum tersedia. Segera hadir.",
                                     color = MaterialTheme.colorScheme.tertiary
