@@ -2,6 +2,7 @@ package ai.seven.app
 
 import ai.seven.app.runtime.RuntimeManager
 import ai.seven.app.ui.SevenTheme
+import ai.seven.app.ui.HermesPanel
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -17,16 +18,17 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 // Di luar Activity agar proses instalasi tidak terulang saat layar diputar
-private object Install {
+object Install {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     var busy by mutableStateOf(false)
     var log by mutableStateOf("")
-    fun start(rt: RuntimeManager) {
+    fun start(rt: RuntimeManager) = task { rt.install { log += it + "\n" } }
+    fun task(block: () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
             try {
-                rt.install { log += it + "\n" }
+                block()
                 log += "BERHASIL\n"
             } catch (e: Throwable) {
                 log += "GAGAL: ${e.message}\n"
@@ -43,13 +45,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             SevenTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.safeDrawingPadding().padding(20.dp), Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
                         Text("7Ai", style = MaterialTheme.typography.displaySmall)
                         Text("Your AI. Your Rules.", color = MaterialTheme.colorScheme.tertiary)
                         Button({ Install.start(rt) }, enabled = !Install.busy, modifier = Modifier.fillMaxWidth()) {
                             Text(if (Install.busy) "Memproses…" else if (rt.installed) "UJI DEBIAN" else "INSTALL DEBIAN")
                         }
-                        Text(Install.log, Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        HermesPanel(rt)
+                        Text(Install.log.takeLast(4000), Modifier.fillMaxWidth(),
                             fontFamily = FontFamily.Monospace)
                     }
                 }

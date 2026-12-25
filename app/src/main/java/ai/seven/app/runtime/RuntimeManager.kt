@@ -31,22 +31,32 @@ class RuntimeManager(private val ctx: Context) {
 
     private fun archive() = File(dir, "rootfs.tar.xz")
 
-    fun run(command: String): String {
+    fun run(command: String, log: (String) -> Unit = {}): String {
+        val p = process(command)
+        val tail = ArrayDeque<String>()
+        p.inputStream.bufferedReader().forEachLine {
+            log(it); tail.addLast(it); if (tail.size > 40) tail.removeFirst()
+        }
+        val code = p.waitFor()
+        val out = tail.joinToString("\n")
+        check(code == 0) { "PRoot keluar $code: $out" }
+        return out
+    }
+
+    fun file(path: String) = File(rootfs, path)
+
+    fun process(command: String): Process {
         val lib = ctx.applicationInfo.nativeLibraryDir
         val pb = ProcessBuilder(
             "$lib/libproot.so", "-0", "--link2symlink", "--kill-on-exit",
             "-r", rootfs.path, "-b", "/dev", "-b", "/proc", "-b", "/sys", "-w", "/root",
             "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm",
-            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "PATH=/root/.local/bin:/root/.hermes/hermes-agent/.hermes/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "/bin/sh", "-c", command
         ).redirectErrorStream(true)
         pb.environment()["LD_LIBRARY_PATH"] = lib
         pb.environment()["PROOT_LOADER"] = "$lib/libproot-loader.so"
         pb.environment()["PROOT_TMP_DIR"] = ctx.cacheDir.path
-        val p = pb.start()
-        val out = p.inputStream.bufferedReader().readText()
-        val code = p.waitFor()
-        check(code == 0) { "PRoot keluar $code: $out" }
-        return out
+        return pb.start()
     }
 }

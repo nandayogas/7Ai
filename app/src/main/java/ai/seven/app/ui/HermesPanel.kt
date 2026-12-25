@@ -1,0 +1,37 @@
+package ai.seven.app.ui
+
+import ai.seven.app.Install
+import ai.seven.app.hermes.HermesManager
+import ai.seven.app.runtime.RuntimeManager
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun HermesPanel(rt: RuntimeManager) {
+    var key by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    val log: (String) -> Unit = { Install.log = (Install.log + it + "\n").takeLast(8000) }
+    val wide = Modifier.fillMaxWidth()
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ Install.task { HermesManager.install(rt, log) } }, wide, !Install.busy) { Text("INSTALL HERMES") }
+        OutlinedTextField(key, { key = it.trim() }, wide, label = { Text("API key OpenRouter") },
+            visualTransformation = PasswordVisualTransformation(), singleLine = true)
+        OutlinedTextField(model, { model = it.trim() }, wide, label = { Text("ID model OpenRouter") }, singleLine = true)
+        Button({ Install.task { HermesManager.start(rt, key, model, log) } }, wide, !Install.busy) { Text("START HERMES") }
+        OutlinedTextField(message, { message = it }, wide, label = { Text("Pesan") }, maxLines = 3)
+        Button({
+            val m = message; message = ""
+            Install.task {
+                log("\nKamu: $m")
+                HermesManager.chat(m) { Install.log = (Install.log + it).takeLast(8000) }
+                log("")
+            }
+        }, wide, !Install.busy && message.isNotBlank()) { Text("KIRIM") }
+    }
+}

@@ -10,7 +10,7 @@ android {
         applicationId = "ai.seven.app"
         minSdk = 26
         targetSdk = 28 // sengaja: eksekusi binary Linux dari data aplikasi
-        versionCode = 1
+        versionCode = 2
         versionName = "0.1"
         ndk { abiFilters += "arm64-v8a" }
     }
