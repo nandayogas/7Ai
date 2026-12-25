@@ -14,11 +14,14 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun HermesPanel(rt: RuntimeManager) {
     val ctx = LocalContext.current
+    val providers = HermesManager.PROVIDERS
+    var providerIdx by remember { mutableStateOf(0) }
     var key by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     val log: (String) -> Unit = { Install.log = (Install.log + it + "\n").takeLast(8000) }
     val wide = Modifier.fillMaxWidth()
+    val provider = providers[providerIdx]
 
     // Buka layar: siapkan database, lalu tampilkan riwayat lama jika log kosong
     LaunchedEffect(Unit) {
@@ -32,10 +35,13 @@ fun HermesPanel(rt: RuntimeManager) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({ Install.task { HermesManager.install(rt, log) } }, wide, !Install.busy) { Text("INSTALL HERMES") }
-        OutlinedTextField(key, { key = it.trim() }, wide, label = { Text("API key OpenRouter") },
+        OutlinedButton({ providerIdx = (providerIdx + 1) % providers.size }, wide, !Install.busy) {
+            Text("Provider: ${provider.label} (ganti)")
+        }
+        OutlinedTextField(key, { key = it.trim() }, wide, label = { Text("API key ${provider.label}") },
             visualTransformation = PasswordVisualTransformation(), singleLine = true)
-        OutlinedTextField(model, { model = it.trim() }, wide, label = { Text("ID model OpenRouter") }, singleLine = true)
-        Button({ Install.task { HermesManager.start(rt, key, model, log) } }, wide, !Install.busy) { Text("START HERMES") }
+        OutlinedTextField(model, { model = it.trim() }, wide, label = { Text("ID model") }, singleLine = true)
+        Button({ Install.task { HermesManager.start(rt, provider, key, model, log) } }, wide, !Install.busy) { Text("START HERMES") }
         OutlinedTextField(message, { message = it }, wide, label = { Text("Pesan") }, maxLines = 3)
         Button({
             val m = message; message = ""
