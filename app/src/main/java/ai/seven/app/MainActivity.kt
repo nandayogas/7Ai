@@ -25,16 +25,24 @@ object Install {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     var busy by mutableStateOf(false)
     var log by mutableStateOf("")
-    fun start(rt: RuntimeManager) = task { rt.install { log += it + "\n" } }
+
+    // Disinkronkan: log ditulis dari beberapa thread (installer, gateway, UI)
+    @Synchronized
+    fun append(s: String) { log = (log + s).takeLast(20_000) }
+
+    @Synchronized
+    fun clearLog() { log = "" }
+
+    fun start(rt: RuntimeManager) = task { rt.install { append(it + "\n") } }
     fun task(block: () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
             try {
                 block()
-                log += "BERHASIL\n"
+                append("BERHASIL\n")
             } catch (e: Throwable) {
-                log += "GAGAL: ${e.message}\n"
+                append("GAGAL: ${e.message}\n")
             } finally { busy = false }
         }
     }

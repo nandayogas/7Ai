@@ -25,7 +25,15 @@ object Downloader {
             pin.writeText("$BASE$latest/")
         }
         val folder = pin.readText()
-        val expected = text(folder + "SHA256SUMS").lineSequence()
+        // 404/410: versi yang dikunci sudah dihapus dari server. Lepas kunci supaya percobaan
+        // berikutnya memilih versi terbaru. Gangguan jaringan biasa tidak menghapus apa pun (resume tetap jalan).
+        val sums = try {
+            text(folder + "SHA256SUMS")
+        } catch (e: java.io.FileNotFoundException) {
+            pin.delete(); part.delete()
+            error("Versi image Debian sudah tidak tersedia, memilih versi baru pada percobaan berikutnya")
+        }
+        val expected = sums.lineSequence()
             .firstOrNull { it.trim().endsWith("rootfs.tar.xz") }?.substringBefore(' ')
             ?: run { pin.delete(); error("Checksum tidak ditemukan") }
 

@@ -21,6 +21,7 @@ object TerminalLog {
     var busy by mutableStateOf(false)
     @Volatile var current: Process? = null
 
+    @Synchronized
     fun append(s: String) { text = (text + s).takeLast(20_000) }
 }
 

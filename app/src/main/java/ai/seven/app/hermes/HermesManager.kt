@@ -17,6 +17,10 @@ object HermesManager {
     private var gateway: Process? = null
     private var token = ""
     private var store: ChatStore? = null
+    private const val MAX_CONTEXT = 40 // jumlah pesan terakhir yang dikirim sebagai konteks
+
+    /** True hanya jika proses gateway benar-benar hidup. */
+    val running: Boolean get() = gateway?.isAlive == true
 
     val PROVIDERS = listOf(
         HermesProvider("openrouter", "OpenRouter", "OPENROUTER_API_KEY"),
@@ -68,7 +72,11 @@ object HermesManager {
         thread { runCatching { p.inputStream.bufferedReader().forEachLine(log) } }
         repeat(90) {
             check(p.isAlive) { "Gateway berhenti" }
-            if (runCatching { open("/health").responseCode == 200 }.getOrDefault(false)) return
+            val ok = runCatching {
+                val c = open("/health")
+                try { c.responseCode == 200 } finally { c.disconnect() }
+            }.getOrDefault(false)
+            if (ok) return
             Thread.sleep(2000)
         }
         error("Gateway tidak merespons")
@@ -76,10 +84,12 @@ object HermesManager {
 
     fun chat(message: String, onToken: (String) -> Unit) {
         val s = checkNotNull(store) { "Riwayat belum siap" }
-        s.add("user", message)
+        check(running) { "Hermes belum berjalan. Tekan START HERMES dulu." }
 
+        // Pesan baru baru disimpan setelah balasan lengkap diterima, supaya request yang gagal
+        // tidak meninggalkan pesan user tanpa jawaban di riwayat.
         val msgs = JSONArray()
-        s.all().forEach { (role, content) ->
+        (s.all().takeLast(MAX_CONTEXT) + ("user" to message)).forEach { (role, content) ->
             msgs.put(JSONObject().put("role", role).put("content", content))
         }
 
@@ -98,6 +108,8 @@ object HermesManager {
                 if (text.isNotEmpty()) { reply.append(text); onToken(text) }
             }
         }
+        check(reply.isNotEmpty()) { "Balasan kosong dari Hermes" }
+        s.add("user", message)
         s.add("assistant", reply.toString())
     }
 

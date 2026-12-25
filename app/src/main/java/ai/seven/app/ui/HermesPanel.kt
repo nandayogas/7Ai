@@ -4,11 +4,17 @@ import ai.seven.app.Install
 import ai.seven.app.hermes.HermesManager
 import ai.seven.app.hermes.HermesService
 import ai.seven.app.runtime.RuntimeManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
@@ -20,21 +26,34 @@ fun HermesPanel(rt: RuntimeManager) {
     var key by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    val log: (String) -> Unit = { Install.log = (Install.log + it + "\n").takeLast(8000) }
+    // Log instalasi/gateway dan isi chat dipisah supaya baris log tidak menyela balasan AI
+    val log: (String) -> Unit = { Install.append(it + "\n") }
     val wide = Modifier.fillMaxWidth()
     val provider = providers[providerIdx]
+    val chatScroll = rememberScrollState()
 
-    // Buka layar: siapkan database, lalu tampilkan riwayat lama jika log kosong
+    // Buka layar: siapkan database, lalu muat riwayat lama jika tampilan chat masih kosong
     LaunchedEffect(Unit) {
         HermesManager.attach(ctx)
-        if (Install.log.isEmpty()) {
+        if (ChatLog.text.isEmpty()) {
             HermesManager.history().forEach { (role, content) ->
-                if (role == "user") log("\nKamu: $content") else log(content)
+                ChatLog.append(if (role == "user") "\nKamu: $content\n" else "$content\n")
             }
         }
     }
+    LaunchedEffect(ChatLog.text) { chatScroll.animateScrollTo(chatScroll.maxValue) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(320.dp)
+                .background(Color(0xFF090D1D), RoundedCornerShape(12.dp))
+                .padding(10.dp)
+                .verticalScroll(chatScroll)
+        ) {
+            Text(ChatLog.text.ifEmpty { "Belum ada percakapan." }, fontFamily = FontFamily.Monospace)
+        }
         OutlinedButton({ Install.task { HermesManager.install(rt, log) } }, wide, !Install.busy) { Text("INSTALL HERMES") }
         OutlinedButton({ providerIdx = (providerIdx + 1) % providers.size }, wide, !Install.busy) {
             Text("Provider: ${provider.label} (ganti)")
@@ -53,11 +72,22 @@ fun HermesPanel(rt: RuntimeManager) {
         Button({
             val m = message; message = ""
             Install.task {
-                log("\nKamu: $m")
-                HermesManager.chat(m) { Install.log = (Install.log + it).takeLast(8000) }
-                log("")
+                ChatLog.append("\nKamu: $m\n")
+                HermesManager.chat(m) { ChatLog.append(it) }
+                ChatLog.append("\n")
             }
         }, wide, !Install.busy && message.isNotBlank()) { Text("KIRIM") }
-        OutlinedButton({ HermesManager.clearHistory(); Install.log = "" }, wide, !Install.busy) { Text("HAPUS RIWAYAT") }
+        OutlinedButton({ HermesManager.clearHistory(); ChatLog.clear() }, wide, !Install.busy) { Text("HAPUS RIWAYAT") }
     }
+}
+
+// Isi percakapan, terpisah dari log instalasi. Global agar tidak hilang saat berpindah layar.
+object ChatLog {
+    var text by mutableStateOf("")
+
+    @Synchronized
+    fun append(s: String) { text = (text + s).takeLast(30_000) }
+
+    @Synchronized
+    fun clear() { text = "" }
 }
