@@ -101,6 +101,13 @@ object HermesManager {
         s.add("assistant", reply.toString())
     }
 
+    // Menghentikan gateway dan melepas layanan foreground
+    fun stop(ctx: Context) {
+        gateway?.destroy()
+        gateway = null
+        ai.seven.app.hermes.HermesService.stop(ctx)
+    }
+
     private fun open(path: String) = (URL(URL_BASE + path).openConnection() as HttpURLConnection).apply {
         connectTimeout = 3000
         readTimeout = 300_000

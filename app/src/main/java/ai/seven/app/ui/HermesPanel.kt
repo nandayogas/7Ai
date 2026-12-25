@@ -2,6 +2,7 @@ package ai.seven.app.ui
 
 import ai.seven.app.Install
 import ai.seven.app.hermes.HermesManager
+import ai.seven.app.hermes.HermesService
 import ai.seven.app.runtime.RuntimeManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -41,7 +42,13 @@ fun HermesPanel(rt: RuntimeManager) {
         OutlinedTextField(key, { key = it.trim() }, wide, label = { Text("API key ${provider.label}") },
             visualTransformation = PasswordVisualTransformation(), singleLine = true)
         OutlinedTextField(model, { model = it.trim() }, wide, label = { Text("ID model") }, singleLine = true)
-        Button({ Install.task { HermesManager.start(rt, provider, key, model, log) } }, wide, !Install.busy) { Text("START HERMES") }
+        Button({
+            Install.task {
+                HermesManager.start(rt, provider, key, model, log)
+                HermesService.start(ctx)
+            }
+        }, wide, !Install.busy) { Text("START HERMES") }
+        OutlinedButton({ HermesManager.stop(ctx) }, wide, !Install.busy) { Text("STOP HERMES") }
         OutlinedTextField(message, { message = it }, wide, label = { Text("Pesan") }, maxLines = 3)
         Button({
             val m = message; message = ""
