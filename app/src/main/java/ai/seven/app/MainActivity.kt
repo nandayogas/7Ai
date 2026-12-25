@@ -4,6 +4,7 @@ import ai.seven.app.runtime.RuntimeManager
 import ai.seven.app.ui.HermesPanel
 import ai.seven.app.ui.HomeGrid
 import ai.seven.app.ui.SevenTheme
+import ai.seven.app.ui.TerminalScreen
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -62,7 +63,10 @@ class MainActivity : ComponentActivity() {
                             OutlinedButton({ screen = "home" }, Modifier.fillMaxWidth()) { Text("← Kembali") }
                             when (screen) {
                                 "chat" -> HermesPanel(rt)
-                                "terminal" -> LinuxSection(rt)
+                                "terminal" -> {
+                                    LinuxSection(rt)
+                                    TerminalScreen(rt)
+                                }
                                 else -> Text(
                                     "Belum tersedia. Segera hadir.",
                                     color = MaterialTheme.colorScheme.tertiary
