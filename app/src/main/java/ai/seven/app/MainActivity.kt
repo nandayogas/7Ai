@@ -1,8 +1,9 @@
 package ai.seven.app
 
 import ai.seven.app.runtime.RuntimeManager
-import ai.seven.app.ui.SevenTheme
 import ai.seven.app.ui.HermesPanel
+import ai.seven.app.ui.HomeGrid
+import ai.seven.app.ui.SevenTheme
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -44,19 +45,41 @@ class MainActivity : ComponentActivity() {
         val rt = RuntimeManager(applicationContext)
         setContent {
             SevenTheme {
+                var screen by remember { mutableStateOf("home") }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
-                        Text("7Ai", style = MaterialTheme.typography.displaySmall)
-                        Text("Your AI. Your Rules. · v" + packageManager.getPackageInfo(packageName, 0).versionName, color = MaterialTheme.colorScheme.tertiary)
-                        Button({ Install.start(rt) }, enabled = !Install.busy, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (Install.busy) "Memproses…" else if (rt.installed) "UJI DEBIAN" else "INSTALL DEBIAN")
+                    Column(
+                        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+                        Arrangement.spacedBy(16.dp)
+                    ) {
+                        if (screen == "home") {
+                            Text("7Ai", style = MaterialTheme.typography.displaySmall)
+                            Text(
+                                "Your AI. Your Rules. · v" + packageManager.getPackageInfo(packageName, 0).versionName,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                            HomeGrid { screen = it }
+                        } else {
+                            OutlinedButton({ screen = "home" }, Modifier.fillMaxWidth()) { Text("← Kembali") }
+                            when (screen) {
+                                "chat" -> HermesPanel(rt)
+                                "terminal" -> LinuxSection(rt)
+                                else -> Text(
+                                    "Belum tersedia. Segera hadir.",
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                            Text(Install.log.takeLast(4000), Modifier.fillMaxWidth(), fontFamily = FontFamily.Monospace)
                         }
-                        HermesPanel(rt)
-                        Text(Install.log.takeLast(4000), Modifier.fillMaxWidth(),
-                            fontFamily = FontFamily.Monospace)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LinuxSection(rt: RuntimeManager) {
+    Button({ Install.start(rt) }, enabled = !Install.busy, modifier = Modifier.fillMaxWidth()) {
+        Text(if (Install.busy) "Memproses…" else if (rt.installed) "UJI DEBIAN" else "INSTALL DEBIAN")
     }
 }
