@@ -1,6 +1,7 @@
 package ai.seven.app.hermes
 
 import ai.seven.app.runtime.RuntimeManager
+import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -12,7 +13,17 @@ object HermesManager {
     private const val URL_BASE = "http://127.0.0.1:8642"
     private var gateway: Process? = null
     private var token = ""
-    private val history = JSONArray()
+    private var store: ChatStore? = null
+
+    fun attach(ctx: Context) {
+        if (store == null) store = ChatStore(ctx)
+    }
+
+    fun history(): List<Pair<String, String>> = store?.all().orEmpty()
+
+    fun clearHistory() {
+        store?.clear()
+    }
 
     fun install(rt: RuntimeManager, log: (String) -> Unit) {
         check(rt.installed) { "Install Debian dulu" }
@@ -50,11 +61,18 @@ object HermesManager {
     }
 
     fun chat(message: String, onToken: (String) -> Unit) {
-        history.put(JSONObject().put("role", "user").put("content", message))
+        val s = checkNotNull(store) { "Riwayat belum siap" }
+        s.add("user", message)
+
+        val msgs = JSONArray()
+        s.all().forEach { (role, content) ->
+            msgs.put(JSONObject().put("role", role).put("content", content))
+        }
+
         val c = open("/v1/chat/completions")
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json")
-        val body = JSONObject().put("model", "hermes-agent").put("stream", true).put("messages", history)
+        val body = JSONObject().put("model", "hermes-agent").put("stream", true).put("messages", msgs)
         c.outputStream.use { it.write(body.toString().toByteArray()) }
         check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
         val reply = StringBuilder()
@@ -66,7 +84,7 @@ object HermesManager {
                 if (text.isNotEmpty()) { reply.append(text); onToken(text) }
             }
         }
-        history.put(JSONObject().put("role", "assistant").put("content", reply.toString()))
+        s.add("assistant", reply.toString())
     }
 
     private fun open(path: String) = (URL(URL_BASE + path).openConnection() as HttpURLConnection).apply {

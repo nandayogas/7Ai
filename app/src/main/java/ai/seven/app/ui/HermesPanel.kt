@@ -7,16 +7,28 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun HermesPanel(rt: RuntimeManager) {
+    val ctx = LocalContext.current
     var key by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     val log: (String) -> Unit = { Install.log = (Install.log + it + "\n").takeLast(8000) }
     val wide = Modifier.fillMaxWidth()
+
+    // Buka layar: siapkan database, lalu tampilkan riwayat lama jika log kosong
+    LaunchedEffect(Unit) {
+        HermesManager.attach(ctx)
+        if (Install.log.isEmpty()) {
+            HermesManager.history().forEach { (role, content) ->
+                if (role == "user") log("\nKamu: $content") else log(content)
+            }
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({ Install.task { HermesManager.install(rt, log) } }, wide, !Install.busy) { Text("INSTALL HERMES") }
@@ -33,5 +45,6 @@ fun HermesPanel(rt: RuntimeManager) {
                 log("")
             }
         }, wide, !Install.busy && message.isNotBlank()) { Text("KIRIM") }
+        OutlinedButton({ HermesManager.clearHistory(); Install.log = "" }, wide, !Install.busy) { Text("HAPUS RIWAYAT") }
     }
 }
